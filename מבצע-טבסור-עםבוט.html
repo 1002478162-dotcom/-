@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="referrer" content="no-referrer">
+    <title>מבצע טבסור - האפליקציה המלאה</title>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;700;900&family=Rubik+Dirt&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --bg-paper: #fdfbf7;
+            --text-dark: #1e293b;
+            --text-gray: #64748b;
+            --chat-bg: #f8fafc;
+            --bonus-color: #8b5cf6;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { 
+            margin: 0; 
+            font-family: 'Heebo', sans-serif; 
+            background-color: #f3f4f6; 
+            color: var(--text-dark);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            background-color: #1e293b;
+            color: white;
+            padding: 0.75rem;
+            text-align: center;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            z-index: 20;
+        }
+        h1 { margin: 0; font-family: 'Rubik Dirt', cursive; font-size: 1.3rem; letter-spacing: 1px; }
+
+        nav {
+            display: flex;
+            background: white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+        .nav-btn {
+            flex: 1;
+            padding: 0.6rem;
+            border: none;
+            background: none;
+            font-family: inherit;
+            font-weight: bold;
+            color: var(--text-gray);
+            font-size: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            cursor: pointer;
+        }
+        .nav-btn svg { width: 18px; height: 18px; }
+        .nav-btn.active {
+            color: var(--primary);
+            background-color: #eff6ff;
+            border-bottom: 3px solid var(--primary);
+        }
+
+        main {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            background-color: var(--bg-paper);
+        }
+
+        .view { display: none; animation: fadeIn 0.2s ease-out; height: 100%; }
+        .view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Presentation Style */
+        .card { background: white; border-radius: 0.75rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1); overflow: hidden; display: flex; flex-direction: column; min-height: 400px; }
+        .slide-image-container { position: relative; height: 180px; background: #cbd5e1; }
+        .slide-img { width: 100%; height: 100%; object-fit: cover; }
+        .slide-content { padding: 1.25rem; flex: 1; }
+        .slide-title { font-size: 1.25rem; font-weight: bold; margin-bottom: 0.75rem; }
+        .slide-footer { padding: 0.75rem; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+
+        /* Missions Style */
+        .mission-item { background: white; border: 1px solid #e2e8f0; border-radius: 0.5rem; margin-bottom: 0.75rem; }
+        .mission-header { width: 100%; padding: 1rem; display: flex; justify-content: space-between; align-items: center; border: none; background: none; text-align: right; cursor: pointer; }
+        .mission-body { display: none; padding: 1rem; background: #f8fafc; border-top: 1px solid #e2e8f0; }
+        .mission-body.open { display: block; }
+        .mission-icon { font-size: 1.2rem; margin-left: 0.5rem; }
+
+        /* Bot Style */
+        #chat-view { display: flex; flex-direction: column; background: white; border-radius: 0.75rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1); overflow: hidden; height: calc(100vh - 160px); }
+        #chat-messages { flex: 1; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; background: var(--chat-bg); }
+        .message { max-width: 85%; padding: 0.75rem; border-radius: 1rem; font-size: 0.9rem; line-height: 1.4; position: relative; }
+        .message.bot { align-self: flex-start; background: white; border: 1px solid #e2e8f0; border-bottom-right-radius: 0; }
+        .message.user { align-self: flex-end; background: var(--primary); color: white; border-bottom-left-radius: 0; }
+        .chat-input-area { padding: 0.75rem; border-top: 1px solid #e2e8f0; display: flex; gap: 0.5rem; background: white; }
+        #user-input { flex: 1; border: 1px solid #e2e8f0; border-radius: 2rem; padding: 0.5rem 1rem; font-family: inherit; outline: none; }
+        .send-btn { background: var(--primary); color: white; border: none; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+
+        .btn { padding: 0.5rem 1rem; border-radius: 0.5rem; border: none; cursor: pointer; font-family: inherit; font-weight: bold; display: flex; align-items: center; gap: 0.5rem; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-secondary { background: #e2e8f0; color: #475569; }
+
+        .loading-dots::after { content: '...'; animation: dots 1.5s infinite; }
+        @keyframes dots { 0%, 20% { content: '.'; } 40% { content: '..'; } 60%, 100% { content: '...'; } }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>מבצע טבסור</h1>
+    </header>
+
+    <nav>
+        <button class="nav-btn active" onclick="switchView('intro', this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            תדריך
+        </button>
+        <button class="nav-btn" onclick="switchView('missions', this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle></svg>
+            משימות
+        </button>
+        <button class="nav-btn" onclick="switchView('chat', this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            בוט חקר
+        </button>
+        <button class="nav-btn" onclick="switchView('logistics', this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path></svg>
+            בשטח
+        </button>
+    </nav>
+
+    <main>
+        <!-- Intro View -->
+        <div id="intro" class="view active">
+            <div class="card">
+                <div class="slide-image-container">
+                    <img id="slide-img" class="slide-img" src="" alt="" referrerpolicy="no-referrer">
+                </div>
+                <div class="slide-content">
+                    <h2 id="slide-title" class="slide-title"></h2>
+                    <div id="slide-text" style="line-height:1.6"></div>
+                </div>
+                <div class="slide-footer">
+                    <button id="btn-prev" class="btn btn-secondary" onclick="prevSlide()">הקודם</button>
+                    <span id="slide-counter" style="color:#94a3b8"></span>
+                    <button id="btn-next" class="btn btn-primary" onclick="nextSlide()">הבא</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Missions View -->
+        <div id="missions" class="view">
+            <div style="background:#fef9c3; border-right:4px solid #eab308; padding:0.75rem; border-radius:0.5rem; margin-bottom:1rem; font-size:0.9rem;">
+                <strong>המשימה:</strong> הכנת שיעור המבוסס על מצגת. עליכם לחקור את הנושא, לבנות מצגת מקצועית ולעמוד מול הכיתה כדי ללמד אותם את מה שגיליתם.
+            </div>
+            <div id="missions-container"></div>
+        </div>
+
+        <!-- Bot Chat View -->
+        <div id="chat" class="view">
+            <div id="chat-view">
+                <div id="chat-messages">
+                    <div class="message bot">
+                        שלום חוקרים! אני עוזר המחקר שלכם. שאלו אותי על המשימה שלכם, על אלנבי, על החיילים ההודים או על מחתרת ניל"י. איך אוכל לעזור לכם להכין את השיעור הטוב ביותר?
+                    </div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="user-input" placeholder="שאלו את הבוט..." onkeypress="if(event.key==='Enter') sendMessage()">
+                    <button class="send-btn" onclick="sendMessage()">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="transform: scaleX(-1);"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"></path></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Logistics/Field View -->
+        <div id="logistics" class="view">
+            <div style="background:white; padding:1.25rem; border-radius:0.75rem; border-right:4px solid #22c55e; margin-bottom:1rem;">
+                <h3 style="margin:0">📍 מפגש סיום: 12:30</h3>
+                <p style="margin:0.5rem 0;">האנדרטה לזכר החיילים ההודים, רעננה</p>
+                <a href="https://waze.com/ul?q=האנדרטה+לזכר+החיילים+ההודים+רעננה" target="_blank" style="display:inline-block; color:var(--primary); font-weight:bold; text-decoration:none;">ניווט ב-Waze ←</a>
+            </div>
+
+            <div style="background:white; padding:1.25rem; border-radius:0.75rem; border-right:4px solid var(--bonus-color); margin-bottom:1rem; border-left: 1px solid #e2e8f0; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0;">
+                <h3 style="margin:0; color:var(--bonus-color);">🎁 בונוס אישי! (30 נקודות)</h3>
+                <p style="margin:0.5rem 0; font-weight: 500;">כל תלמיד שהגיע לאנדרטה יכול לזכות בבונוס:</p>
+                <ul style="margin:0; padding-right:1.2rem; font-size:0.95rem;">
+                    <li>התארגנו לקבוצה של לפחות 7 תלמידים (לא משנה מאיזה צוותים).</li>
+                    <li>הצטלמו תמונה קבוצתית משותפת ברחבת האנדרטה.</li>
+                    <li>הוסיפו את התמונה למצגת השיעור שלכם.</li>
+                    <li style="color:var(--bonus-color); font-weight:bold; margin-top:0.3rem;">הבונוס מוענק לכל תלמיד שמופיע בתמונה!</li>
+                </ul>
+            </div>
+
+            <div style="background:white; padding:1.25rem; border-radius:0.75rem; border-right:4px solid #3b82f6; margin-bottom:1rem;">
+                <h3 style="margin:0">📊 דגשים למצגת ולשיעור</h3>
+                <ul style="margin:0.5rem 0; padding-right:1.2rem; font-size:0.95rem;">
+                    <li><strong>תוכן:</strong> ענו על כל שאלות החקר בצורה ברורה.</li>
+                    <li><strong>ויזואליה:</strong> השתמשו בתמונות, מפות וגרפים.</li>
+                    <li><strong>עמידה מול קהל:</strong> הכינו את עצמכם להצגה מעניינת (לא רק לקרוא מהשקף!).</li>
+                    <li><strong>אינטראקציה:</strong> חשבו על שאלה אחת שתשאלו את הכיתה במהלך השיעור.</li>
+                </ul>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const apiKey = ""; 
+
+        const slides = [
+            { title: "בוקר טוב כיתה ט'!", content: "היום אנחנו יוצאים למשימת חקר בשטח בעקבות אירועי מלחמת העולם הראשונה בשרון. המטרה הסופית: הכנת שיעור ומצגת שתציגו לפני הכיתה!", image: "תמונה של WhatsApp‏ 2025-12-16 בשעה 01.30.20_0c7b1e5a.jpg" },
+            { title: "איך זה עובד?", content: "1. מצאו את הצוות שלכם בלשונית 'משימות'.\n2. חקרו את הנושא בעזרת הבוט או האינטרנט.\n3. בנו מצגת המהווה מערך שיעור שלם.\n4. התכוננו להציג את השיעור שלכם בפני הכיתה!", image: "תמונה של WhatsApp‏ 2025-12-16 בשעה 01.30.21_263b06fd.jpg" }
+        ];
+
+        const missions = [
+            { title: "צוות 1: עזה ובאר שבע", questions: ["מדוע נכשלו הבריטים בעזה?", "מה היה תרגיל ההטעיה בבאר שבע?", "איך השפיע הניצחון על המשך המלחמה?"], icon: "🏜️" },
+            { title: "צוות 2: כיבוש ירושלים", questions: ["מתי נכבשה ירושלים?", "למה אלנבי בחר להיכנס לעיר ברגל?", "איך הגיבו תושבי העיר?"], icon: "🏰" },
+            { title: "צוות 3: החיילים ההודים", questions: ["מי היו ה-Lancers ומה היה תפקידם?", "כיצד פרשים הצליחו לכבוש עמדות מקלעים?", "למה האנדרטה ברעננה מוקדשת להם?"], icon: "🐎" },
+            { title: "צוות 4: הגדודים העבריים", questions: ["מה היו הגדודים העבריים ומי הקים אותם?", "מה היה תפקיד ז'בוטינסקי וטרומפלדור?", "איפה הם לחמו בארץ?"], icon: "✡️" },
+            { title: "צוות 5: מחתרת ניל\"י", questions: ["מהם ראשי התיבות ניל\"י?", "איזה מידע מודיעיני הם סיפקו לבריטים?", "מי היו הדמויות המרכזיות בקבוצה?"], icon: "🕵️" },
+            { title: "צוות 6: האימפריה העות'מאנית", questions: ["מי היו הטורקים ומה היה מצבם במלחמה?", "למה כינו אותם 'האיש החולה של אירופה'?", "איך הסתיימה שליטתם בארץ?"], icon: "⚔️" },
+            { title: "צוות 7: היישוב היהודי במלחמה", questions: ["מה היה 'גירוש תל אביב'?", "כיצד השפיעה הרעב ומכת הארבה על האנשים?", "איך הקהילה היהודית שרדה את התקופה?"], icon: "🦗" }
+        ];
+
+        let currentSlide = 0;
+
+        function switchView(viewId, btn) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            btn.classList.add('active');
+        }
+
+        function renderSlide() {
+            const s = slides[currentSlide];
+            document.getElementById('slide-img').src = s.image;
+            document.getElementById('slide-title').innerText = s.title;
+            document.getElementById('slide-text').innerText = s.content;
+            document.getElementById('slide-counter').innerText = `${currentSlide+1} / ${slides.length}`;
+            document.getElementById('btn-prev').disabled = currentSlide === 0;
+            document.getElementById('btn-next').disabled = currentSlide === slides.length - 1;
+        }
+
+        function nextSlide() { if(currentSlide < slides.length-1) { currentSlide++; renderSlide(); } }
+        function prevSlide() { if(currentSlide > 0) { currentSlide--; renderSlide(); } }
+
+        function renderMissions() {
+            const container = document.getElementById('missions-container');
+            container.innerHTML = '';
+            missions.forEach((m) => {
+                const div = document.createElement('div');
+                div.className = 'mission-item';
+                div.innerHTML = `
+                    <button class="mission-header" onclick="this.nextElementSibling.classList.toggle('open')">
+                        <span><span class="mission-icon">${m.icon}</span> <strong>${m.title}</strong></span>
+                        <span style="font-size:0.8rem; color:#94a3b8;">▼</span>
+                    </button>
+                    <div class="mission-body">
+                        <p style="margin-top:0; font-weight:bold; color:var(--primary);">שאלות לחקר עבור השיעור:</p>
+                        <ul style="padding-right:1.2rem; margin:0;">${m.questions.map(q => `<li style="margin-bottom:0.4rem;">${q}</li>`).join('')}</ul>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('user-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            addMessage(text, 'user');
+            input.value = '';
+
+            const loadingMsg = addMessage('חושב', 'bot loading-dots');
+            
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: text }] }],
+                        systemInstruction: { parts: [{ text: "אתה עוזר חקר לתלמידי כיתה ט' במבצע טבסור. המטרה שלהם היא להכין מצגת שהיא שיעור ולהציג אותה מול הכיתה. ענה בעברית, קצר, מעניין ומעודד חקירה. נושאים: מלחמת העולם הראשונה בארץ ישראל, אלנבי, החיילים ההודים ברעננה, ומחתרת ניל\"י. אם שואלים על משימה ספציפית, עזור להם למצוא מידע רלוונטי שמתאים להצגה בשיעור." }] }
+                    })
+                });
+
+                const data = await response.json();
+                loadingMsg.remove();
+                const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "סליחה, המוח שלי קצת עייף. אפשר לשאול שוב?";
+                addMessage(reply, 'bot');
+            } catch (e) {
+                loadingMsg.remove();
+                addMessage("שגיאת תקשורת. בדוק חיבור לאינטרנט.", 'bot');
+            }
+        }
+
+        function addMessage(text, type) {
+            const container = document.getElementById('chat-messages');
+            const div = document.createElement('div');
+            div.className = `message ${type}`;
+            div.innerText = text;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+            return div;
+        }
+
+        window.onload = () => { renderSlide(); renderMissions(); };
+    </script>
+</body>
+</html>
